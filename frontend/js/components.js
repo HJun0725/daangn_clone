@@ -1,11 +1,9 @@
-// 여러 화면이 함께 쓰는 덩어리: 헤더·푸터, 폼 조각, 목록 화면 틀, 공통 동작
 (function () {
   const App = window.App;
   const ui = App.ui;
   const { html, raw, attrs, icon } = ui;
   const O = App.options;
 
-  // 서비스 목록. key 는 백엔드 라우터 이름과 같다.
   const SERVICES = [
     { key: 'buy-sell', label: '중고거래', icon: 'bag', color: 'orange', desc: '동네 이웃과 가깝고 따뜻한 거래' },
     { key: 'used-car', label: '중고차', icon: 'car', color: 'blue', desc: '수수료 없는 이웃 간 중고차 직거래' },
@@ -18,7 +16,6 @@
   const scopeOptions = (current) => SEARCHABLE.map((s) =>
     html`<option value="${s.key}"${s.key === current ? raw(' selected') : ''}>${s.label}</option>`);
 
-  /* ---------- 헤더·푸터 ---------- */
   let unread = 0;
   const unreadBadge = () => (unread > 0
     ? html`<span class="noti-badge" data-unread>${unread > 99 ? '99+' : unread}<span class="sr-only">개의 안 읽은 메시지</span></span>`
@@ -45,12 +42,11 @@
             <button class="header-search__submit" type="submit" aria-label="검색">${icon('search')}</button>
           </form>`}
           <div class="header-actions">
-            ${App.session.token ? html`
+            ${App.session.loggedIn ? html`
               <a class="icon-btn" href="#/chat" aria-label="채팅">${icon('chat', 24)}<span data-unread-slot>${unreadBadge()}</span></a>
-              <a class="header-user" href="#/users/me">${ui.avatar(user)}<span class="header-user__name">${user ? user.nickname : '내 프로필'}</span></a>
+              <a class="header-user" href="#/users/me">${ui.avatar(user)}<span class="header-user__name">${user.nickname}</span></a>
             ` : html`
-              <a class="btn btn--small btn--ghost pressable" href="#/signup">회원가입</a>
-              <a class="btn btn--small btn--neutral-weak pressable" href="#/login">로그인</a>
+              <a class="btn btn--small btn--neutral-weak pressable" href="${App.nav.href('/login', ctx.path === '/login' ? {} : { next: location.hash || '#/' })}">로그인</a>
             `}
           </div>
         </div>
@@ -89,15 +85,14 @@
               <h4>계정</h4>
               <ul>
                 <li><a href="#/users/me">내 프로필</a></li>
+                <li><a href="#/chat">내 채팅</a></li>
                 <li><a href="#/login">로그인</a></li>
-                <li><a href="#/signup">회원가입</a></li>
               </ul>
             </div>
           </div>
           <hr class="divider">
           <p class="site-footer__note">
             <span>학교 과제로 만든 학습용 클론이에요. 당근마켓과는 관련이 없어요.</span>
-            ${App.config.USE_MOCK ? html`<span>지금은 목(mock) 데이터로 동작해요.</span><button type="button" data-mock-reset>목 데이터 초기화</button>` : ''}
           </p>
         </div>`.s;
     },
@@ -106,60 +101,47 @@
       unread = count;
       document.querySelectorAll('[data-unread-slot]').forEach((slot) => { slot.innerHTML = unreadBadge().toString(); });
     },
-    // 안 읽은 채팅 수를 다시 센다. 실패해도 화면에는 영향을 주지 않는다.
     async refreshUnread() {
-      if (!App.session.token) return layout.setUnread(0);
+      if (!App.session.loggedIn) return layout.setUnread(0);
       try {
         const rooms = await App.api.chat.rooms();
         layout.setUnread(rooms.items.reduce((sum, r) => sum + (r.unread_count || 0), 0));
-      } catch (e) { /* 채팅 API 가 아직 없을 수 있다 */ }
+      } catch (e) {}
       return undefined;
     },
 
-    // 헤더·푸터는 한 번만 이벤트를 건다(내용은 매번 다시 그려도 요소는 그대로다).
     bind() {
       ui.on(document.getElementById('header'), 'submit', '[data-header-search]', (e, form) => {
         e.preventDefault();
         const { scope, q } = ui.formValues(form);
         App.nav.go(`/${scope}`, q ? { q } : {});
       });
-      ui.on(document.getElementById('footer'), 'click', '[data-mock-reset]', async () => {
-        const ok = await ui.dialog({
-          title: '목 데이터를 초기화할까요?',
-          desc: '직접 쓴 글과 채팅이 모두 지워지고 처음 상태로 돌아가요. 로그아웃도 함께 돼요.',
-          confirmLabel: '초기화', variant: 'critical-solid',
-        });
-        if (!ok) return;
-        App.mock.reset();
-        App.session.clear();
-        layout.setUnread(0);
-        App.nav.go('/');
-        ui.toast('목 데이터를 초기화했어요');
-      });
     },
   };
   App.layout = layout;
 
-  /* ---------- 공통 동작 ---------- */
   App.actions = {
-    // 로그인이 필요한 동작 앞에서 부른다. 로그인 화면으로 보내고 false 를 돌려준다.
     requireLogin() {
-      if (App.session.token) return true;
+      if (App.session.loggedIn) return true;
       ui.toast('로그인이 필요해요');
       App.nav.go('/login', { next: location.hash || '#/' });
       return false;
     },
-    // 오류를 스낵바로 알린다. 로그인이 풀린 경우에는 로그인 화면으로 보낸다.
     showError(err) {
       if (err && err.status === 401) {
+        App.session.user = null;
         ui.toast('로그인이 필요해요');
         App.nav.go('/login', { next: location.hash || '#/' });
+        return;
+      }
+      if (err && err.status === 403 && App.session.needsSetup) {
+        ui.toast(err.detail);
+        App.nav.go('/users/region', { next: location.hash || '#/' });
         return;
       }
       if (!(err instanceof App.ApiError)) console.error(err);
       ui.toast(err instanceof App.ApiError ? err.detail : '문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
     },
-    // 게시글에서 "채팅하기": POST /chat/rooms 로 방을 만들고(이미 있으면 그 방) 채팅 화면으로 간다.
     async startChat(postType, postId, button) {
       if (!App.actions.requireLogin()) return;
       try {
@@ -169,7 +151,6 @@
         App.actions.showError(err);
       }
     },
-    // 삭제 확인 → 삭제 → 목록으로
     async removePost({ title, remove, backTo }) {
       const ok = await ui.dialog({
         title, desc: '삭제하면 되돌릴 수 없어요.',
@@ -186,7 +167,6 @@
     },
   };
 
-  /* ---------- 폼 조각 ---------- */
   const pairs = (list) => list.map((v) => [v, v]);
   const F = {
     pairs,
@@ -211,7 +191,7 @@
       <a class="btn btn--large btn--neutral-weak pressable" href="${cancelHref}">취소</a>
       <button class="btn btn--large btn--brand-solid pressable" type="submit">${submitLabel}</button>
     </div>`,
-    // 숫자 입력값을 정수로 읽는다. 비어 있거나 숫자가 아니면 null.
+
     int(value) {
       if (value === '' || value == null) return null;
       const n = Number(String(value).replace(/,/g, ''));
@@ -220,14 +200,11 @@
   };
   App.form = F;
 
-  /* ---------- 목록 화면 틀 (중고거래·중고차·알바 공용) ----------
-     필터와 검색어는 주소(#/buy-sell?category=...&q=...)에 담는다. 그래서 새로고침·뒤로가기·링크 공유가 그대로 된다. */
   const isDesktop = () => window.matchMedia('(min-width: 992px)').matches;
   const checked = (on) => (on ? raw(' checked') : '');
 
   const filterParts = {
     group: (label, body) => html`<div class="filter__group"><p class="filter__label">${label}</p>${body}</div>`,
-    // 라디오 목록. 첫 줄은 항상 "전체"
     radios(label, name, options, current) {
       const cur = current || '';
       return filterParts.group(label, html`<div role="radiogroup" aria-label="${label}">
@@ -243,14 +220,12 @@
       </select>`);
     },
     check: (name, value, label, current) => html`<label class="option"><input type="checkbox" name="${name}" value="${value}" data-filter${checked(current === value)}>${label}</label>`,
-    // 미리 정해 둔 값 버튼. patch 는 주소에 넣을 값 묶음.
     presets(query, presets) {
       return html`<div class="chip-group">${presets.map(([label, patch]) => {
         const on = Object.entries(patch).every(([k, v]) => (query[k] || '') === v);
         return html`<button type="button" class="chip chip--outline ${on ? 'is-selected' : ''}" data-set="${JSON.stringify(patch)}" aria-pressed="${on ? 'true' : 'false'}">${label}</button>`;
       })}</div>`;
     },
-    // 최소~최대 직접 입력. scale 은 화면 단위(예: 만원=10000)
     range(query, minKey, maxKey, { scale = 1, unit = '', minPlaceholder = '최소', maxPlaceholder = '최대' } = {}) {
       const show = (v) => (v === undefined || v === '' ? '' : Number(v) / scale);
       return html`<form data-range data-scale="${scale}">
@@ -266,10 +241,8 @@
 
   const listPage = {
     parts: filterParts,
-    filterOpen: null, // 좁은 화면에서 필터를 펼쳐 두었는지 기억한다
+    filterOpen: null,
 
-    /* cfg: { base, label, unit, writeLabel, filterKeys, list, search, card, listClass,
-              title(query), filters(query), chips(query), keywords, emptyTitle, emptyDesc } */
     async render(ctx, cfg) {
       const query = ctx.query;
       const q = (query.q || '').trim();
@@ -359,11 +332,10 @@
         update(patch);
       });
       ui.on(root, 'click', '[data-reset]', (e) => {
-        e.preventDefault(); // summary 안의 버튼이라 접힘이 같이 일어나지 않게 한다
+        e.preventDefault();
         App.nav.go(cfg.base, q ? { q } : {});
       });
       ui.on(root, 'click', '[data-reset-all]', () => App.nav.go(cfg.base));
-      // 넓은 화면에서는 필터를 접지 않는다.
       ui.on(root, 'click', '.filter__head', (e) => {
         if (isDesktop() && !e.target.closest('[data-reset]')) e.preventDefault();
       });
@@ -387,9 +359,7 @@
   };
   App.listPage = listPage;
 
-  /* ---------- 상세 화면 조각 ---------- */
   App.detail = {
-    // 작성자 줄: 아바타, 닉네임(프로필 링크), 동네, 매너온도
     seller(author) {
       const a = author || {};
       return html`<div class="seller">
@@ -401,7 +371,6 @@
         ${a.manner_temp != null ? ui.manner(a.manner_temp) : ''}
       </div>`;
     },
-    // 관련 글 묶음. 글이 없으면 아무것도 그리지 않는다.
     related(title, moreHref, items, card, listClass = 'card-grid card-grid--wide') {
       if (!items.length) return '';
       return html`<section class="related">
@@ -412,7 +381,6 @@
         <div class="${listClass}">${items.map(card)}</div>
       </section>`;
     },
-    // Promise.allSettled 결과에서 목록만 꺼낸다(실패한 요청은 빈 목록).
     items: (settled) => (settled.status === 'fulfilled' ? settled.value.items : []),
   };
 })();

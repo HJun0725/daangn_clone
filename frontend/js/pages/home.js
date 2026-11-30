@@ -1,4 +1,3 @@
-// 홈: 동네 + 검색, 인기 검색어, 서비스 둘러보기, 최신 글
 (function () {
   const App = window.App;
   const ui = App.ui;
@@ -16,9 +15,8 @@
     ]);
     if (!ctx.isCurrent()) return;
     let items = D.items(buySell);
-    // 내 동네 글이 적으면 전체 최신 글로 채운다
     if (items.length < 5) {
-      try { items = (await App.api.buySell.list({ size: 10 })).items; } catch (e) { /* 그대로 둔다 */ }
+      try { items = (await App.api.buySell.list({ size: 10 })).items; } catch (e) {}
     }
 
     ctx.title = '당근 - 우리 동네 중고 직거래';

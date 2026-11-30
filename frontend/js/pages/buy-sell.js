@@ -1,4 +1,3 @@
-// 중고거래 (/buy-sell): 목록·검색, 상세, 글쓰기, 수정
 (function () {
   const App = window.App;
   const ui = App.ui;
@@ -22,7 +21,6 @@
     return `${fmt.num(min)}원 이상`;
   };
 
-  /* ---------- 목록 ---------- */
   App.route('/buy-sell', (ctx) => App.listPage.render(ctx, {
     base: '/buy-sell',
     label: '중고거래',
@@ -52,7 +50,6 @@
     },
   }));
 
-  /* ---------- 상세 ---------- */
   App.route('/buy-sell/:id', async (ctx) => {
     const p = await api().get(ctx.params.id);
     const me = App.session.user;
@@ -73,8 +70,7 @@
     ctx.root.innerHTML = html`
       <div class="container page">
         ${ui.breadcrumb([{ label: '홈', href: '#/' }, { label: '중고거래', href: '#/buy-sell' }, { label: p.category, href: App.nav.href('/buy-sell', { category: p.category }) }])}
-        <article class="detail">
-          <div class="detail__media">${ui.thumb(p.image_url, '', 64)}</div>
+        <article class="detail detail--single">
           <div class="detail__main">
             ${D.seller(p.author)}
             <div class="detail__head">
@@ -83,7 +79,7 @@
               <p class="detail__price">${fmt.won(p.price)}</p>
             </div>
             <p class="detail__desc">${p.description}</p>
-            <p class="detail__counts">채팅 ${p.chat_count} · 관심 <span data-like-count>${p.like_count}</span> · 조회 ${p.view_count}</p>
+            <p class="detail__counts">관심 <span data-like-count>${p.like_count}</span> · 조회 ${p.view_count}</p>
             ${mine ? html`
               <div class="owner-box">
                 <p class="owner-box__title">내 글 관리</p>
@@ -139,14 +135,12 @@
     }));
   });
 
-  /* ---------- 글쓰기·수정 ---------- */
   function validate(v) {
     const e = {};
     if (!v.title) e.title = '제목을 입력해 주세요.';
     if (!v.category) e.category = '카테고리를 선택해 주세요.';
     if (v.price == null || v.price < 0) e.price = '가격을 0 이상의 숫자로 입력해 주세요.';
     if (!v.description) e.description = '자세한 설명을 입력해 주세요.';
-    if (v.image_url && !/^https?:\/\//i.test(v.image_url) && !/^data:image\//i.test(v.image_url)) e.image_url = 'http:// 또는 https:// 로 시작하는 주소를 입력해 주세요.';
     return e;
   }
 
@@ -185,8 +179,6 @@
               rows: 8, maxlength: 2000, required: true,
               placeholder: `${v.region || '우리 동네'}에 올릴 게시글 내용을 작성해 주세요.\n신뢰할 수 있는 거래를 위해 자세히 적어주세요.`,
             }), { required: true })}
-            ${F.field('image_url', '사진 주소', F.input('image_url', p && /^https?:/i.test(p.image_url || '') ? p.image_url : '', { type: 'url', placeholder: 'https://...' }),
-              { hint: p && p.image_url && !/^https?:/i.test(p.image_url) ? '비워 두면 지금 사진을 그대로 써요.' : '사진 업로드 방식이 정해지기 전까지는 이미지 주소로 받아요. 선택 사항이에요.' })}
             ${F.actions(p ? `#/buy-sell/${p.id}` : '#/buy-sell', p ? '수정 완료' : '작성 완료')}
           </form>
         </div>
@@ -207,8 +199,6 @@
         price: form.querySelector('[data-share]').checked ? 0 : F.int(raw0.price),
         description: raw0.description || '',
       };
-      if (raw0.image_url) body.image_url = raw0.image_url;
-      else if (!p) body.image_url = null;
       if (!ui.showFieldErrors(form, validate(body))) return;
       try {
         const saved = await ui.withLoading(form.querySelector('[type=submit]'), () => (p ? api().update(p.id, body) : api().create(body)));

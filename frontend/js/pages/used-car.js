@@ -1,4 +1,3 @@
-// 중고차 (/used-car): 목록·검색(연식·주행거리·가격 필터), 상세, 글쓰기, 수정
 (function () {
   const App = window.App;
   const ui = App.ui;
@@ -24,13 +23,12 @@
   ];
   const MILEAGE = [['30000', '3만km 이하'], ['50000', '5만km 이하'], ['100000', '10만km 이하'], ['150000', '15만km 이하']];
 
-  /* ---------- 목록 ---------- */
   App.route('/used-car', (ctx) => App.listPage.render(ctx, {
     base: '/used-car',
     label: '중고차',
     unit: '차량',
     writeLabel: '내 차 팔기',
-    filterKeys: ['region', 'brand', 'fuel', 'min_year', 'max_year', 'max_mileage', 'min_price', 'max_price'],
+    filterKeys: ['region', 'status', 'brand', 'fuel', 'min_year', 'max_year', 'max_mileage', 'min_price', 'max_price'],
     list: (q) => api().list(q),
     search: (q) => api().search(q),
     card: ui.carCard,
@@ -41,6 +39,7 @@
     emptyDesc: '첫 번째로 차량을 올려 보세요.',
     filters: (q) => html`
       ${P.select('위치', 'region', F.regionOptions(), q.region, `${O.regionPrefix} 전체`)}
+      ${P.group('판매 상태', P.check('status', 'selling', '거래 가능만 보기', q.status))}
       ${P.radios('제조사', 'brand', F.pairs(O.carBrands), q.brand)}
       ${P.select('연료', 'fuel', Object.entries(O.carFuels), q.fuel)}
       ${P.group('가격', html`${P.presets(q, PRICE_PRESETS)}${P.range(q, 'min_price', 'max_price', { scale: MAN, unit: '만원', minPlaceholder: '최소(만원)', maxPlaceholder: '최대(만원)' })}`)}
@@ -49,6 +48,7 @@
     chips(q) {
       const chips = [];
       if (q.region) chips.push({ keys: ['region'], label: q.region });
+      if (q.status) chips.push({ keys: ['status'], label: '거래 가능만' });
       if (q.brand) chips.push({ keys: ['brand'], label: q.brand });
       if (q.fuel) chips.push({ keys: ['fuel'], label: O.carFuels[q.fuel] || q.fuel });
       if (q.min_price || q.max_price) {
@@ -64,7 +64,6 @@
     },
   }));
 
-  /* ---------- 상세 ---------- */
   App.route('/used-car/:id', async (ctx) => {
     const c = await api().get(ctx.params.id);
     const me = App.session.user;
@@ -73,19 +72,18 @@
     if (!ctx.isCurrent()) return;
     let related = D.items(similar).filter((x) => x.id !== c.id);
     if (related.length < 2) {
-      try { related = (await api().list({ size: 6 })).items.filter((x) => x.id !== c.id); } catch (e) { /* 그대로 둔다 */ }
+      try { related = (await api().list({ size: 6 })).items.filter((x) => x.id !== c.id); } catch (e) {}
     }
     ctx.title = c.title;
 
     ctx.root.innerHTML = html`
       <div class="container page">
         ${ui.breadcrumb([{ label: '홈', href: '#/' }, { label: '중고차', href: '#/used-car' }, { label: c.brand, href: App.nav.href('/used-car', { brand: c.brand }) }])}
-        <article class="detail">
-          <div class="detail__media">${ui.thumb(c.image_url, 'thumb--4x3', 64)}</div>
+        <article class="detail detail--single">
           <div class="detail__main">
             ${D.seller(c.author)}
             <div class="detail__head">
-              <h1 class="detail__title">${c.title}</h1>
+              <h1 class="detail__title">${ui.statusBadge(c.status)}${c.title}</h1>
               <p class="detail__sub">${c.region} · ${fmt.timeAgo(c.created_at)}</p>
               <p class="detail__price">${fmt.carPrice(c.price)}</p>
             </div>
@@ -96,19 +94,25 @@
               <div><dt>제조사</dt><dd>${c.brand}</dd></div>
             </dl>
             <p class="detail__desc">${c.description}</p>
-            <p class="detail__counts">채팅 ${c.chat_count} · 조회 ${c.view_count}</p>
+            <p class="detail__counts">조회 ${c.view_count}</p>
             ${mine ? html`
               <div class="owner-box">
                 <p class="owner-box__title">내 글 관리</p>
                 <div class="owner-box__row">
+                  <select class="select select--medium" data-status aria-label="판매 상태" style="width:auto">
+                    ${Object.entries(O.carStatus).map(([v, l]) => html`<option value="${v}"${v === c.status ? ui.raw(' selected') : ''}>${l}</option>`)}
+                  </select>
                   <span class="spacer"></span>
                   <a class="btn btn--small btn--neutral-weak pressable" href="#/used-car/${c.id}/edit">${icon('pencil', 16)}수정</a>
                   <button type="button" class="btn btn--small btn--neutral-weak pressable" data-delete>${icon('trash', 16)}삭제</button>
                 </div>
               </div>
+              <div class="detail__actions"><a class="btn btn--large btn--neutral-weak btn--grow pressable" href="#/chat">내 채팅 보기</a></div>
             ` : html`
               <div class="detail__actions">
-                <button type="button" class="btn btn--large btn--brand-solid btn--grow pressable" data-chat>판매자와 채팅하기</button>
+                <button type="button" class="btn btn--large btn--brand-solid btn--grow pressable" data-chat${c.status === 'sold' ? ui.raw(' disabled') : ''}>
+                  ${c.status === 'sold' ? '거래가 완료된 차량이에요' : '판매자와 채팅하기'}
+                </button>
               </div>`}
           </div>
         </article>
@@ -116,12 +120,23 @@
       </div>`.s;
 
     ui.on(ctx.root, 'click', '[data-chat]', (e, b) => App.actions.startChat('used-car', c.id, b));
+    ui.on(ctx.root, 'change', '[data-status]', async (e, select) => {
+      try {
+        select.disabled = true;
+        await api().setStatus(c.id, select.value);
+        ui.toast(`${O.carStatus[select.value]}(으)로 바꿨어요`);
+        App.nav.reload();
+      } catch (err) {
+        select.value = c.status;
+        select.disabled = false;
+        App.actions.showError(err);
+      }
+    });
     ui.on(ctx.root, 'click', '[data-delete]', () => App.actions.removePost({
       title: '차량 글을 삭제할까요?', remove: () => api().remove(c.id), backTo: '/used-car',
     }));
   });
 
-  /* ---------- 글쓰기·수정 ---------- */
   function validate(v) {
     const e = {};
     if (!v.title) e.title = '제목을 입력해 주세요.';
@@ -131,7 +146,6 @@
     if (!v.fuel) e.fuel = '연료를 선택해 주세요.';
     if (v.price == null || v.price < 0) e.price = '가격을 만원 단위 숫자로 입력해 주세요.';
     if (!v.description) e.description = '설명을 입력해 주세요.';
-    if (v.image_url && !/^https?:\/\//i.test(v.image_url)) e.image_url = 'http:// 또는 https:// 로 시작하는 주소를 입력해 주세요.';
     return e;
   }
 
@@ -165,8 +179,6 @@
             ${F.field('description', '차량 설명', F.textarea('description', v.description, {
               rows: 8, maxlength: 2000, placeholder: '사고 이력, 정비 이력, 옵션 등을 자세히 적어주세요.',
             }), { required: true })}
-            ${F.field('image_url', '사진 주소', F.input('image_url', c && /^https?:/i.test(c.image_url || '') ? c.image_url : '', { type: 'url', placeholder: 'https://...' }),
-              { hint: '선택 사항이에요. 비워 두면 기본 이미지로 보여요.' })}
             ${F.actions(c ? `#/used-car/${c.id}` : '#/used-car', c ? '수정 완료' : '작성 완료')}
           </form>
         </div>
@@ -182,7 +194,6 @@
         year: F.int(r.year), mileage: F.int(r.mileage), price: man == null ? null : man * MAN,
         description: r.description || '',
       };
-      if (r.image_url) body.image_url = r.image_url;
       if (!ui.showFieldErrors(form, validate(body))) return;
       try {
         const saved = await ui.withLoading(form.querySelector('[type=submit]'), () => (c ? api().update(c.id, body) : api().create(body)));

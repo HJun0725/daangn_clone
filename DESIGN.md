@@ -1,6 +1,6 @@
-# DESIGN.md — Karrot (당근마켓) clone design reference
+# DESIGN.md — Daangn (당근마켓) clone design reference
 
-Design rules and values for this project, taken from **SEED Design**, Karrot's official design system (https://seed-design.io). Captured 2026-11-16.
+Design rules and values for this project, taken from **SEED Design**, Daangn's official design system (https://seed-design.io). Captured 2026-11-16.
 
 **About the source.** SEED's documentation is published in Korean only; there is no English original. This file is an English translation and condensation of it. Token names (`$color.bg.brand-solid`, `$dimension.x4`, …), variant names (`brandSolid`, `outlineWeak`, …) and all numeric values are copied verbatim from SEED, so they can be matched against the original. Each section ends with a `Source:` link to the original document.
 
@@ -33,7 +33,7 @@ Token pattern: `$color.palette.{hue}-{step}`.
 | purple | `#f5f3fe` | `#efeafe` | `#e1d8ff` | `#d0c0ff` | `#b8a1ff` | `#9f84fb` | `#8969ea` | `#6d50cb` | `#50379b` | `#29175d` |
 | gray-alpha | `#00204008` | `#14273b0d` | `#000f2d11` | `#000f3323` | `#05102b2f` | `#000a204f` | `#000b1e79` | `#010d25ab` | `#000711d5` | `#000207e5` |
 
-`gray-00` is `#ffffff`. The Karrot brand orange is **carrot-600 `#ff6600`**.
+`gray-00` is `#ffffff`. The Daangn brand orange is **carrot-600 `#ff6600`**.
 
 ### 1.2 Palette — dark theme
 
@@ -536,7 +536,7 @@ Label is always bold. Color transition 150ms `easing`.
 
 ## 7. Icons
 
-- Use Karrot's icon set: thick strokes, simple rounded shapes, about 300 monochrome and multicolor icons. Library: https://seed-design.io/foundations/iconography/library
+- Use Daangn's icon set: thick strokes, simple rounded shapes, about 300 monochrome and multicolor icons. Library: https://seed-design.io/foundations/iconography/library
 - Do not mix Fill and Line styles in one context. Bottom tabs use Fill.
 
 ---
@@ -545,7 +545,7 @@ Label is always bold. Color transition 150ms `easing`.
 
 - Bottom navigation height and icon size (not published by SEED).
 - Temperature ranges for the manner-temp levels.
-- Layouts of Karrot-specific screens and items such as the product card and feed row. SEED documents shared components only; screen composition has to be designed in this project.
+- Layouts of Daangn-specific screens and items such as the product card and feed row. SEED documents shared components only; screen composition has to be designed in this project.
 - Components not listed above (Alert Dialog, Checkbox, Switch, Select, Menu Sheet, …). See the component index below.
 
 ---

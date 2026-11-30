@@ -1,12 +1,6 @@
-/*
- * SEED Design 토큰 (DESIGN.md 기준)
- * - 이름은 SEED의 토큰 이름을 그대로 따른다: $color.bg.brand-solid → --seed-color-bg-brand-solid
- * - 화면 코드에서는 이 시맨틱 토큰만 쓰고, hex 값을 직접 쓰지 않는다.
- */
 :root {
   color-scheme: light;
 
-  /* ---------- color.fg ---------- */
   --seed-color-fg-neutral: #1a1c20;
   --seed-color-fg-neutral-muted: #555d6d;
   --seed-color-fg-neutral-subtle: #868b94;
@@ -28,7 +22,6 @@
   --seed-color-fg-on-positive-solid: #ffffff;
   --seed-color-fg-on-neutral-solid: #ffffff;
 
-  /* ---------- color.bg ---------- */
   --seed-color-bg-layer-basement: #f3f4f5;
   --seed-color-bg-layer-default: #ffffff;
   --seed-color-bg-layer-default-pressed: #f7f8f9;
@@ -57,7 +50,6 @@
   --seed-color-bg-transparent-pressed: #00000007;
   --seed-color-bg-transparent-selected: #0000000c;
 
-  /* ---------- color.stroke ---------- */
   --seed-color-stroke-neutral-subtle: #0000000c;
   --seed-color-stroke-neutral-muted: #00000010;
   --seed-color-stroke-neutral-weak: #000f3323;
@@ -67,7 +59,6 @@
   --seed-color-stroke-positive-weak: #b9e9d2;
   --seed-color-stroke-focus-ring: #5e98fe;
 
-  /* ---------- color.manner-temp (l1 ~ l10) ---------- */
   --seed-color-manner-temp-l1-text: #757b85;  --seed-color-manner-temp-l1-bg: #f1f2f3;
   --seed-color-manner-temp-l2-text: #ab863f;  --seed-color-manner-temp-l2-bg: #f8f4ec;
   --seed-color-manner-temp-l3-text: #e08a00;  --seed-color-manner-temp-l3-bg: #fff5e5;
@@ -79,7 +70,6 @@
   --seed-color-manner-temp-l9-text: #e82c45;  --seed-color-manner-temp-l9-bg: #fdeded;
   --seed-color-manner-temp-l10-text: #cb0123; --seed-color-manner-temp-l10-bg: #ffebee;
 
-  /* ---------- color.banner ---------- */
   --seed-color-banner-blue: #e1f7ff;
   --seed-color-banner-cool-gray: #ebf1f5;
   --seed-color-banner-green: #f0fbe5;
@@ -90,12 +80,10 @@
   --seed-color-banner-warm-gray: #f2f0ee;
   --seed-color-banner-yellow: #fffae1;
 
-  /* ---------- shadow ---------- */
   --seed-shadow-s1: 0 1px 4px 0 #00000014;
   --seed-shadow-s2: 0 2px 10px 0 #0000001a;
   --seed-shadow-s3: 0 4px 16px 0 #0000001f;
 
-  /* ---------- dimension ---------- */
   --seed-dimension-x0_5: 2px;
   --seed-dimension-x1: 4px;
   --seed-dimension-x1_5: 6px;
@@ -121,7 +109,6 @@
   --seed-dimension-spacing-y-between-text: 6px;
   --seed-dimension-spacing-y-screen-bottom: 56px;
 
-  /* ---------- radius ---------- */
   --seed-radius-r1: 4px;
   --seed-radius-r1_5: 6px;
   --seed-radius-r2: 8px;
@@ -132,7 +119,6 @@
   --seed-radius-r6: 24px;
   --seed-radius-full: 9999px;
 
-  /* ---------- typography (1rem = 16px) ---------- */
   --seed-font-size-t1: 0.6875rem;  --seed-line-height-t1: 0.9375rem;
   --seed-font-size-t2: 0.75rem;    --seed-line-height-t2: 1rem;
   --seed-font-size-t3: 0.8125rem;  --seed-line-height-t3: 1.125rem;
@@ -150,7 +136,6 @@
   --seed-font-weight-medium: 500;
   --seed-font-weight-bold: 700;
 
-  /* ---------- motion ---------- */
   --seed-duration-d2: 100ms;
   --seed-duration-d3: 150ms;
   --seed-duration-d4: 200ms;
@@ -162,7 +147,6 @@
   --seed-timing-function-pressed-scale: cubic-bezier(0, 0, 0.15, 1);
 }
 
-/* 다크 테마: 실제 당근 웹과 같이 시스템 설정을 따른다. */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;

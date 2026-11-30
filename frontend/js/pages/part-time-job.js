@@ -1,4 +1,3 @@
-// 알바 (/part-time-job): 목록·검색, 상세(지원하기, 작성자만 지원자 목록), 글쓰기, 수정
 (function () {
   const App = window.App;
   const ui = App.ui;
@@ -9,13 +8,12 @@
   const P = App.listPage.parts;
   const api = () => App.api.partTimeJob;
 
-  /* ---------- 목록 ---------- */
   App.route('/part-time-job', (ctx) => App.listPage.render(ctx, {
     base: '/part-time-job',
     label: '알바',
     unit: '공고',
     writeLabel: '알바 공고 올리기',
-    filterKeys: ['region', 'work_period', 'job_category'],
+    filterKeys: ['region', 'status', 'work_period', 'job_category'],
     list: (q) => api().list(q),
     search: (q) => api().search(q),
     card: ui.jobRow,
@@ -26,18 +24,19 @@
     emptyDesc: '우리 동네 이웃에게 일손을 구해 보세요.',
     filters: (q) => html`
       ${P.select('위치', 'region', F.regionOptions(), q.region, `${O.regionPrefix} 전체`)}
+      ${P.group('모집 상태', P.check('status', 'open', '모집중만 보기', q.status))}
       ${P.radios('근무 기간', 'work_period', Object.entries(O.jobPeriods), q.work_period)}
       ${P.radios('하는 일', 'job_category', F.pairs(O.jobCategories), q.job_category)}`,
     chips(q) {
       const chips = [];
       if (q.region) chips.push({ keys: ['region'], label: q.region });
+      if (q.status) chips.push({ keys: ['status'], label: '모집중만' });
       if (q.work_period) chips.push({ keys: ['work_period'], label: O.jobPeriods[q.work_period] || q.work_period });
       if (q.job_category) chips.push({ keys: ['job_category'], label: q.job_category });
       return chips;
     },
   }));
 
-  /* ---------- 상세 ---------- */
   function applicantsSection(list) {
     return html`<section class="applicants">
       <div class="section-head"><h2 class="section-title">지원자 ${list.items.length}명</h2></div>
@@ -77,7 +76,7 @@
                 <span class="badge badge--large">${O.jobPeriods[j.work_period] || ''}</span>
                 <span class="badge badge--large">${j.job_category}</span>
               </p>
-              <h1 class="detail__title">${j.title}</h1>
+              <h1 class="detail__title">${ui.statusBadge(j.status)}${j.title}</h1>
               <p class="detail__sub">${j.company ? html`${j.company} · ` : ''}${j.region} · ${fmt.timeAgo(j.created_at)}</p>
             </div>
             <dl class="spec-table spec-table--rows">
@@ -93,6 +92,9 @@
               <div class="owner-box">
                 <p class="owner-box__title">내 공고 관리</p>
                 <div class="owner-box__row">
+                  <button type="button" class="btn btn--small btn--neutral-solid pressable" data-toggle-status>
+                    ${j.status === 'closed' ? '다시 모집하기' : '모집 마감하기'}
+                  </button>
                   <span class="spacer"></span>
                   <a class="btn btn--small btn--neutral-weak pressable" href="#/part-time-job/${j.id}/edit">${icon('pencil', 16)}수정</a>
                   <button type="button" class="btn btn--small btn--neutral-weak pressable" data-delete>${icon('trash', 16)}삭제</button>
@@ -100,9 +102,9 @@
               </div>
             ` : html`
               <div class="detail__actions">
-                <button type="button" class="btn btn--large btn--neutral-weak pressable" data-chat>${icon('chat', 20)}문의하기</button>
-                <button type="button" class="btn btn--large btn--brand-solid btn--grow pressable" data-apply${j.applied ? raw(' disabled') : ''}>
-                  ${j.applied ? '지원 완료' : '지원하기'}
+                <button type="button" class="btn btn--large btn--neutral-weak pressable" data-chat${j.status === 'closed' ? raw(' disabled') : ''}>${icon('chat', 20)}문의하기</button>
+                <button type="button" class="btn btn--large btn--brand-solid btn--grow pressable" data-apply${j.applied || j.status === 'closed' ? raw(' disabled') : ''}>
+                  ${j.applied ? '지원 완료' : (j.status === 'closed' ? '모집이 마감된 공고예요' : '지원하기')}
                 </button>
               </div>`}
             ${mine && applicants.status === 'fulfilled' && applicants.value ? applicantsSection(applicants.value) : ''}
@@ -128,12 +130,23 @@
         App.nav.reload();
       } catch (err) { App.actions.showError(err); }
     });
+    ui.on(ctx.root, 'click', '[data-toggle-status]', async (e, b) => {
+      const next = j.status === 'closed' ? 'open' : 'closed';
+      if (next === 'closed') {
+        const ok = await ui.dialog({ title: '모집을 마감할까요?', desc: '마감하면 새로 지원하거나 문의할 수 없어요. 나중에 다시 열 수 있어요.', confirmLabel: '마감하기' });
+        if (!ok) return;
+      }
+      try {
+        await ui.withLoading(b, () => api().setStatus(j.id, next));
+        ui.toast(next === 'closed' ? '모집을 마감했어요' : '다시 모집을 시작했어요');
+        App.nav.reload();
+      } catch (err) { App.actions.showError(err); }
+    });
     ui.on(ctx.root, 'click', '[data-delete]', () => App.actions.removePost({
       title: '공고를 삭제할까요?', remove: () => api().remove(j.id), backTo: '/part-time-job',
     }));
   });
 
-  /* ---------- 글쓰기·수정 ---------- */
   function validate(v) {
     const e = {};
     if (!v.title) e.title = '제목을 입력해 주세요.';

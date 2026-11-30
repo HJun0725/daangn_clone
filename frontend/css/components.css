@@ -1,5 +1,3 @@
-/* 공통 요소와 컴포넌트. 수치는 DESIGN.md 6장(Components)을 따른다. */
-
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -43,8 +41,6 @@ svg.icon { flex: none; display: block; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* ---------- 누름 피드백 (DESIGN.md 5.2) ----------
-   --press-scale 은 app.js 가 요소 크기로 계산해 넣는다: (basis - 2) / basis */
 .pressable {
   transition:
     background-color var(--seed-duration-color-transition) var(--seed-timing-function-easing),
@@ -56,7 +52,6 @@ svg.icon { flex: none; display: block; }
   .pressable:active:not(:disabled) { transform: none; }
 }
 
-/* ---------- Action Button (6.3) ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   flex: none;
@@ -107,7 +102,6 @@ svg.icon { flex: none; display: block; }
 
 .text-link { color: var(--seed-color-fg-neutral-muted); font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); text-decoration: underline; text-underline-offset: 2px; }
 
-/* ---------- Chip (6.6) ---------- */
 .chip {
   display: inline-flex; align-items: center; gap: 4px; flex: none;
   height: 32px; padding: 0 12px; border-radius: var(--seed-radius-full);
@@ -122,7 +116,6 @@ svg.icon { flex: none; display: block; }
 .chip.is-selected { background: var(--seed-color-bg-neutral-solid); color: var(--seed-color-fg-on-neutral-solid); box-shadow: none; }
 .chip-group { display: flex; flex-wrap: wrap; gap: var(--seed-dimension-spacing-x-between-chips); }
 
-/* ---------- Badge (6.8) ---------- */
 .badge {
   display: inline-flex; align-items: center; flex: none; vertical-align: middle;
   min-height: 20px; padding: 2px 6px; border-radius: var(--seed-radius-r1);
@@ -144,7 +137,6 @@ svg.icon { flex: none; display: block; }
   font-size: 11px; line-height: 1; font-weight: var(--seed-font-weight-bold);
 }
 
-/* ---------- Manner Temp (6.9) ---------- */
 .manner { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .manner__row { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1); }
 .manner__value { font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-bold); color: var(--manner-text); }
@@ -168,7 +160,6 @@ svg.icon { flex: none; display: block; }
 .manner-l9  { --manner-text: var(--seed-color-manner-temp-l9-text);  --manner-bg: var(--seed-color-manner-temp-l9-bg); }
 .manner-l10 { --manner-text: var(--seed-color-manner-temp-l10-text); --manner-bg: var(--seed-color-manner-temp-l10-bg); }
 
-/* ---------- Avatar (6.14) ---------- */
 .avatar {
   --size: 36px;
   display: inline-flex; align-items: center; justify-content: center; flex: none;
@@ -179,7 +170,6 @@ svg.icon { flex: none; display: block; }
   overflow: hidden;
 }
 
-/* ---------- Text Input (6.10) ---------- */
 .field { display: flex; flex-direction: column; gap: var(--seed-dimension-x2); }
 .field__label { font-size: var(--seed-font-size-t4); line-height: var(--seed-line-height-t4); font-weight: var(--seed-font-weight-medium); color: var(--seed-color-fg-neutral); }
 .field__label .req { color: var(--seed-color-fg-critical); margin-left: 2px; }
@@ -211,7 +201,6 @@ input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input[type="number"] { -moz-appearance: textfield; }
 
-/* 라디오·체크 행: 행 전체가 누르는 영역 (6.5) */
 .option {
   display: flex; align-items: center; gap: var(--seed-dimension-x2);
   padding: var(--seed-dimension-x1_5) 0; cursor: pointer;
@@ -220,10 +209,8 @@ input[type="number"] { -moz-appearance: textfield; }
 }
 .option input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--seed-color-bg-neutral-solid); cursor: pointer; }
 
-/* ---------- Divider (6.14) ---------- */
 .divider { height: 1px; border: 0; margin: 0; background: var(--seed-color-stroke-neutral-muted); }
 
-/* ---------- Snackbar (6.13) ---------- */
 .snackbar-region {
   position: fixed; left: 0; right: 0; bottom: var(--seed-dimension-x6); z-index: 60;
   display: flex; justify-content: center; padding-inline: var(--seed-dimension-x2); pointer-events: none;
@@ -239,7 +226,6 @@ input[type="number"] { -moz-appearance: textfield; }
 .snackbar.is-leaving { opacity: 0; transition: opacity var(--seed-duration-d2) var(--seed-timing-function-exit); }
 @keyframes snackbar-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
 
-/* ---------- Dialog (SEED 수치 미수록: 프로젝트 정의) ---------- */
 .dialog-backdrop {
   position: fixed; inset: 0; z-index: 50; padding: var(--seed-dimension-x4);
   display: flex; align-items: center; justify-content: center;
@@ -257,7 +243,6 @@ input[type="number"] { -moz-appearance: textfield; }
 .dialog__actions { display: grid; grid-template-columns: 3fr 7fr; gap: var(--seed-dimension-x2); margin-top: var(--seed-dimension-x2); }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* ---------- 상태 표시 ---------- */
 .empty {
   display: flex; flex-direction: column; align-items: center; gap: var(--seed-dimension-x3);
   padding: var(--seed-dimension-x16) var(--seed-dimension-x4); text-align: center;

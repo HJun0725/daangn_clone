@@ -1,12 +1,8 @@
-// 앱 시작: 해시 라우터, 화면 전환, 누름 피드백
 (function () {
   const App = window.App;
   const ui = App.ui;
   const { html } = ui;
 
-  /* ---------- 라우트 등록 ----------
-     '/buy-sell/:id' 처럼 쓴다. 고정 경로('/buy-sell/new')가 변수 경로보다 먼저 맞춰지도록 정렬한다.
-     :id 는 숫자만 받는다. */
   const routes = [];
   App.route = function (pattern, handler) {
     const keys = [];
@@ -19,7 +15,6 @@
   };
   const sortRoutes = () => routes.sort((a, b) => b.staticCount - a.staticCount || a.size - b.size);
 
-  /* ---------- 주소 다루기 ---------- */
   function parseHash() {
     const raw = location.hash.replace(/^#/, '') || '/';
     const [pathPart, queryPart = ''] = raw.split('?');
@@ -57,6 +52,11 @@
       }
     }
 
+    if (App.session.needsSetup && path !== '/users/region') {
+      App.nav.go('/users/region', { next: location.hash || '#/' });
+      return;
+    }
+
     const ctx = {
       path, query, params, root, title: '',
       isCurrent: () => id === navId,
@@ -64,12 +64,10 @@
     };
     App.layout.renderHeader(ctx);
 
-    // 화면이 바뀌면 맨 위로, 같은 화면에서 필터만 바뀌면 스크롤 유지
     const samePage = lastPath === path;
     lastPath = path;
     if (!samePage) window.scrollTo(0, 0);
 
-    // 이전 화면 내용과 이벤트를 지우려고 #app 을 새 요소로 바꾼다
     const fresh = root.cloneNode(false);
     root.replaceWith(fresh);
     ctx.root = fresh;
@@ -93,6 +91,7 @@
       if (id === navId) {
         fresh.removeAttribute('aria-busy');
         document.title = ctx.title && ctx.title.indexOf('당근') === -1 ? `${ctx.title} | 당근` : (ctx.title || '당근');
+        if (path.indexOf('/chat') !== 0) App.layout.refreshUnread();
       }
     }
   }
@@ -107,8 +106,6 @@
     reload: () => render(),
   };
 
-  /* ---------- 누름 피드백 (DESIGN.md 5.2) ----------
-     basis = max(height, width / 4, 24), scale = (basis - 2) / basis */
   document.addEventListener('pointerdown', (e) => {
     const el = e.target.closest && e.target.closest('.pressable');
     if (!el) return;
@@ -117,19 +114,21 @@
     el.style.setProperty('--press-scale', ((basis - 2) / basis).toFixed(4));
   }, { passive: true });
 
-  /* ---------- 시작 ---------- */
-  function start() {
+  async function start() {
     sortRoutes();
-    App.session.load();
     App.layout.renderFooter();
     App.layout.bind();
+    try {
+      await App.session.load();
+    } catch (err) {
+      ui.toast(err instanceof App.ApiError ? err.detail : '서버에 연결하지 못했어요');
+    }
     window.addEventListener('hashchange', render);
     render().then(() => App.layout.refreshUnread());
-    // 채팅 화면 밖에서도 가끔 안 읽은 메시지 수를 갱신한다
     setInterval(() => {
       if (!document.hidden && parseHash().path.indexOf('/chat') !== 0) App.layout.refreshUnread();
     }, 15000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-  else setTimeout(start, 0); // 화면 스크립트(pages/*.js)가 모두 라우트를 등록한 뒤에 시작한다
+  else setTimeout(start, 0);
 })();

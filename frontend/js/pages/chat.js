@@ -1,5 +1,3 @@
-// 채팅 (/chat): 채팅방 목록·검색, 메시지 보기·보내기, 읽음 처리, 나가기
-// 실시간(WebSocket) 없이 CHAT_POLL_MS 마다 HTTP 로 새 메시지를 확인한다.
 (function () {
   const App = window.App;
   const ui = App.ui;
@@ -25,10 +23,9 @@
             <span class="room__name">${r.partner ? r.partner.nickname : '알 수 없음'}</span>
             <span class="room__meta">${r.partner ? r.partner.region : ''} · ${fmt.timeAgo(r.last_message_at)}</span>
           </p>
-          <p class="room__last">${r.last_message || '대화를 시작해 보세요'}</p>
+          <p class="room__last">${r.post ? r.post.title : ''}</p>
         </div>
         ${r.unread_count ? html`<span class="noti-badge">${r.unread_count}<span class="sr-only">개 안 읽음</span></span>` : ''}
-        ${r.post ? ui.thumb(r.post.image_url, '', 16) : ''}
       </a>
     </li>`;
   }
@@ -79,7 +76,7 @@
             <div class="chat__side-head">
               <h2 class="chat__side-title">채팅</h2>
               <label class="chat-search">${icon('search', 18)}
-                <input class="input input--medium" type="search" placeholder="닉네임, 게시글 제목 검색" aria-label="채팅방 검색" data-room-search maxlength="30">
+                <input class="input input--medium" type="search" placeholder="메시지 내용 검색" aria-label="채팅방 검색" data-room-search maxlength="30">
               </label>
             </div>
             <ul class="room-list" data-rooms></ul>
@@ -94,7 +91,6 @@
                 <button type="button" class="btn btn--small btn--ghost pressable" data-leave>${icon('logout', 18)}나가기</button>
               </header>
               ${room.post ? html`<a class="chat-post" href="#/${room.post.type}/${room.post.id}">
-                ${ui.thumb(room.post.image_url, '', 20)}
                 <div class="chat-post__body">
                   <p class="chat-post__title"><span class="badge">${postLabel[room.post.type] || ''}</span>${ui.statusBadge(room.post.status)}${room.post.title}</p>
                   <p class="chat-post__price">${postPrice(room.post)}</p>
@@ -102,10 +98,12 @@
                 ${icon('chevron-right', 20)}
               </a>` : html`<p class="chat-post">삭제된 게시글이에요.</p>`}
               <div class="messages" data-messages aria-live="polite"></div>
-              <form class="composer" data-composer>
+              ${room.partner_left
+                ? html`<p class="chat-closed">상대방이 채팅방을 나갔어요. 대화를 읽을 수만 있어요.</p>`
+                : html`<form class="composer" data-composer>
                 <input class="input input--medium" name="content" placeholder="메시지 보내기" aria-label="메시지" autocomplete="off" maxlength="1000">
                 <button class="icon-btn" type="submit" aria-label="보내기" disabled>${icon('send', 24)}</button>
-              </form>
+              </form>`}
             ` : html`<div class="chat__placeholder">${ui.empty(
               rooms.length ? '채팅할 상대를 선택해 주세요' : '아직 채팅이 없어요',
               rooms.length ? '왼쪽 목록에서 대화를 고르면 여기에 보여요.' : '관심 있는 물건에서 "채팅하기"를 눌러 보세요.',
@@ -137,7 +135,6 @@
     drawMessages();
     updateUnread();
 
-    // 방 검색: GET /chat/search?q=
     let searchTimer;
     const runSearch = async () => {
       try {
@@ -151,7 +148,6 @@
       searchTimer = setTimeout(runSearch, 250);
     });
 
-    // 메시지 보내기: POST /chat/rooms/{id}/messages
     const composer = root.querySelector('[data-composer]');
     if (composer) {
       const input = composer.content;
@@ -178,7 +174,6 @@
       if (window.matchMedia('(pointer: fine)').matches) input.focus();
     }
 
-    // 나가기: DELETE /chat/rooms/{id}
     ui.on(root, 'click', '[data-leave]', async () => {
       const ok = await ui.dialog({
         title: '채팅방을 나갈까요?', desc: '나가면 대화 내용이 목록에서 사라져요.',
@@ -192,19 +187,21 @@
       } catch (err) { App.actions.showError(err); }
     });
 
-    // 주기적으로 새 메시지와 방 목록을 확인한다.
     let busy = false;
     const timer = setInterval(async () => {
       if (busy || document.hidden || !ctx.isCurrent()) return;
       busy = true;
       try {
+        const lastId = messages.length ? messages[messages.length - 1].id : 0;
         const [nextRooms, nextMsgs] = await Promise.all([
           api().rooms(),
-          room ? api().messages(room.id) : Promise.resolve(null),
+          room ? api().messages(room.id, lastId) : Promise.resolve(null),
         ]);
         if (!ctx.isCurrent()) return;
-        if (nextMsgs && nextMsgs.items.length !== messages.length) {
-          messages = nextMsgs.items;
+        if (nextMsgs && nextMsgs.partner_left && !room.partner_left) { App.nav.reload(); return; }
+        const fresh = nextMsgs ? nextMsgs.items.filter((m) => m.id > lastId) : [];
+        if (fresh.length) {
+          messages = messages.concat(fresh);
           drawMessages();
           await api().read(room.id).catch(() => null);
         }

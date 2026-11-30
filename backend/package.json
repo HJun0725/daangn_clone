@@ -1,0 +1,36 @@
+{
+  "name": "daangn-clone-backend",
+  "version": "1.0.0",
+  "description": "당근마켓 클론 백엔드 (Express + Sequelize + MySQL + Passport)",
+  "main": "app.js",
+  "private": true,
+  "scripts": {
+    "start": "nodemon app.js",
+    "db:create": "sequelize db:create",
+    "db:check": "node scripts/check-db.js",
+    "db:sync": "node scripts/sync-db.js",
+    "db:reset": "node scripts/sync-db.js --force",
+    "test": "mocha --exit"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "connect-session-sequelize": "^7.1.7",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1",
+    "morgan": "^1.10.0",
+    "mysql2": "^3.11.4",
+    "passport": "^0.7.0",
+    "passport-kakao": "^1.0.1",
+    "passport-local": "^1.0.0",
+    "sequelize": "^6.37.5"
+  },
+  "devDependencies": {
+    "chai": "^4.5.0",
+    "mocha": "^10.8.2",
+    "nodemon": "^3.1.7",
+    "sequelize-cli": "^6.6.2",
+    "supertest": "^7.0.0"
+  }
+}

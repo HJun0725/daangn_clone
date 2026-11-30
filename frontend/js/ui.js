@@ -1,11 +1,7 @@
-// 화면 공통 도구: 안전한 HTML 템플릿, 아이콘, 표시 형식, 스낵바·다이얼로그, 공용 조각(카드 등)
 (function () {
   const App = (window.App = window.App || {});
   const O = App.options;
 
-  /* ---------- 안전한 HTML 템플릿 ----------
-     html`...${값}...` 에 넣는 값은 자동으로 이스케이프된다.
-     이미 만들어진 HTML 조각(html`` 의 결과)만 그대로 들어간다. */
   class Safe {
     constructor(s) { this.s = s; }
     toString() { return this.s; }
@@ -18,9 +14,7 @@
     if (Array.isArray(v)) return v.map(toHtml).join('');
     return esc(v);
   }
-  // 코드에 직접 쓴 고정 문자열만 넘긴다. 사용자 입력·서버 응답은 절대 넘기지 않는다.
   const raw = (s) => new Safe(s);
-  // 속성 객체 → 속성 문자열. true 는 값 없는 속성, false/null 은 생략.
   function attrs(obj) {
     return new Safe(Object.entries(obj || {})
       .filter(([, v]) => v !== false && v != null)
@@ -36,7 +30,6 @@
     return new Safe(out);
   }
 
-  /* ---------- 아이콘 (24 그리드, 굵은 선, 둥근 끝) ---------- */
   const ICONS = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
     pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -55,7 +48,6 @@
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     won: '<circle cx="12" cy="12" r="8.5"/><path d="m8 9.5 1.6 5.5L12 10l2.4 5L16 9.5M7.5 12h9"/>',
     filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
-    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/>',
     logout: '<path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5"/>',
     pencil: '<path d="M4 20l1-4.5L16 4.5a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.5 19z"/>',
     trash: '<path d="M4.5 7h15M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/>',
@@ -67,7 +59,6 @@
       `stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`
     );
   }
-  // 로고: 직접 그린 단순한 당근 모양(공식 로고 파일이 아님)
   function logoMark(size = 28) {
     return new Safe(
       `<svg width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true">` +
@@ -78,12 +69,10 @@
     );
   }
 
-  /* ---------- 표시 형식 ---------- */
   const num = (n) => Number(n).toLocaleString('ko-KR');
   const fmt = {
     num,
     won: (n) => (Number(n) === 0 ? '나눔' : `${num(n)}원`),
-    // 중고차 가격: 원 단위를 만원·억 단위로 표시
     carPrice(won) {
       const man = Math.round(Number(won) / 10000);
       if (man >= 10000) {
@@ -130,7 +119,6 @@
       const d = new Date(iso);
       return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
     },
-    // 매너온도 → 색 단계. SEED 가 구간을 공개하지 않아 이 프로젝트에서 정한 값이다.
     mannerLevel(temp) {
       const limits = [30, 34, 36.5, 38, 40, 45, 50, 60, 75];
       const i = limits.findIndex((limit) => temp < limit);
@@ -138,15 +126,12 @@
     },
   };
 
-  /* ---------- 공용 조각 ---------- */
-  const safeImageUrl = (url) => (typeof url === 'string' && /^(https?:\/\/|data:image\/)/i.test(url) ? url : '');
+  const safeImageUrl = (url) => (typeof url === 'string' && /^https?:\/\//i.test(url) ? url : '');
 
-  function thumb(url, cls = '', iconSize = 28) {
-    const src = safeImageUrl(url);
-    return html`<div class="thumb ${cls}">${src ? html`<img src="${src}" alt="" loading="lazy">` : icon('image', iconSize, 1.6)}</div>`;
-  }
   function avatar(user, size) {
     const style = size ? new Safe(` style="--size:${Number(size)}px"`) : '';
+    const src = user ? safeImageUrl(user.profile_image_url) : '';
+    if (src) return html`<span class="avatar"${style} aria-hidden="true"><img src="${src}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover"></span>`;
     return html`<span class="avatar"${style} aria-hidden="true">${(user && user.nickname ? user.nickname : '?').slice(0, 1)}</span>`;
   }
   function manner(temp) {
@@ -162,6 +147,7 @@
   function statusBadge(status) {
     if (status === 'reserved') return html`<span class="badge badge--positive">예약중</span>`;
     if (status === 'sold') return html`<span class="badge">거래완료</span>`;
+    if (status === 'closed') return html`<span class="badge">마감</span>`;
     return '';
   }
   function breadcrumb(items) {
@@ -183,10 +169,8 @@
     </div>`;
   }
 
-  // 중고거래 카드
   function buySellCard(p) {
     return html`<a class="post-card ${p.status === 'sold' ? 'is-closed' : ''}" href="#/buy-sell/${p.id}">
-      ${thumb(p.image_url)}
       <div class="post-card__body">
         <h3 class="post-card__title">${statusBadge(p.status)}${p.title}</h3>
         <p class="post-card__price">${fmt.won(p.price)}</p>
@@ -194,25 +178,21 @@
       </div>
     </a>`;
   }
-  // 중고차 카드
   function carCard(c) {
-    return html`<a class="post-card" href="#/used-car/${c.id}">
-      ${thumb(c.image_url, 'thumb--4x3')}
+    return html`<a class="post-card ${c.status === 'sold' ? 'is-closed' : ''}" href="#/used-car/${c.id}">
       <div class="post-card__body">
-        <h3 class="post-card__title">${c.title}</h3>
+        <h3 class="post-card__title">${statusBadge(c.status)}${c.title}</h3>
         <p class="post-card__price">${fmt.carPrice(c.price)}</p>
         <p class="post-card__spec">${fmt.year(c.year)} · ${fmt.mileage(c.mileage)}</p>
-        <p class="meta"><span>${c.region}</span><span aria-hidden="true">·</span>
-          <span class="meta__item">${icon('chat', 14)}<span class="sr-only">채팅 수</span>${c.chat_count}</span></p>
+        <p class="meta"><span>${c.region}</span><span aria-hidden="true">·</span><span>${fmt.timeAgo(c.created_at)}</span></p>
       </div>
     </a>`;
   }
-  // 알바 행
   function jobRow(j) {
     const pay = fmt.pay(j);
     return html`<a class="job-row" href="#/part-time-job/${j.id}">
       <div class="job-row__body">
-        <h3 class="job-row__title">${j.title}</h3>
+        <h3 class="job-row__title">${j.status === 'closed' ? html`<span class="badge" style="margin-right:6px;vertical-align:3px">마감</span>` : ''}${j.title}</h3>
         <p class="job-row__pay">
           <span><span class="badge badge--large badge--brand">${pay.label}</span> <strong>${pay.amount}</strong></span>
           <span class="meta__item">${icon('clock', 16)}${fmt.days(j.work_days)} · ${j.work_time || '시간 협의'}</span>
@@ -224,11 +204,9 @@
           ${j.applicant_count ? html`<span class="badge badge--informative">지원 ${j.applicant_count}</span>` : ''}
         </p>
       </div>
-      ${j.image_url ? thumb(j.image_url) : ''}
     </a>`;
   }
 
-  /* ---------- 스낵바 ---------- */
   let snackbarTimer;
   function toast(message) {
     let region = document.querySelector('.snackbar-region');
@@ -249,8 +227,6 @@
     }, 2600);
   }
 
-  /* ---------- 다이얼로그 ---------- */
-  // 확인 다이얼로그. textarea 옵션을 주면 입력값(문자열)을, 아니면 true 를 돌려준다. 취소하면 null.
   function dialog({ title, desc, confirmLabel = '확인', cancelLabel = '취소', variant = 'neutral-solid', textarea }) {
     return new Promise((resolve) => {
       const lastFocus = document.activeElement;
@@ -283,15 +259,12 @@
     });
   }
 
-  /* ---------- DOM 도우미 ---------- */
-  // 이벤트 위임: root 안에서 selector 에 맞는 요소의 이벤트를 받는다.
   function on(root, type, selector, handler) {
     root.addEventListener(type, (e) => {
       const target = e.target.closest(selector);
       if (target && root.contains(target)) handler(e, target);
     });
   }
-  // 폼 값을 객체로 읽는다. 같은 name 이 여러 개면(체크박스) 배열이 된다.
   function formValues(form) {
     const out = {};
     new FormData(form).forEach((value, key) => {
@@ -301,7 +274,6 @@
     });
     return out;
   }
-  // 요청 중 버튼을 잠그고, 끝나면 되돌린다.
   async function withLoading(button, task) {
     if (!button) return task();
     if (button.disabled) return undefined;
@@ -336,7 +308,7 @@
   }
 
   App.ui = {
-    Safe, html, raw, attrs, esc, icon, logoMark, fmt, thumb, avatar, manner, mannerBadge, statusBadge,
+    Safe, html, raw, attrs, esc, icon, logoMark, fmt, avatar, manner, mannerBadge, statusBadge,
     breadcrumb, empty, keywords, buySellCard, carCard, jobRow,
     toast, dialog, on, formValues, withLoading, showFieldErrors,
   };
